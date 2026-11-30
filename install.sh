@@ -122,8 +122,12 @@ if ! python3 -c "import PIL" >/dev/null 2>&1; then
   python3 -m pip install --user --quiet pillow 2>/dev/null || echo "  failed: run 'python3 -m pip install --user pillow' or 'brew install pillow'"
 fi
 if [ -x "$HOME/.pi/bin/bg-art" ] && [ -f "$HOME/.config/ghostty/backgrounds/kareen.png" ]; then
+  SCALE=0.66; DIM=0.62; BLUR=1.4; CORNER=bottom-right
+  # shellcheck disable=SC1090
+  [ -f "$REPO/ghostty/background.conf" ] && . "$REPO/ghostty/background.conf"
   "$HOME/.pi/bin/bg-art" "$HOME/.config/ghostty/backgrounds/kareen.png" \
-    --corner bottom-right --scale 0.66 --dim 0.62 --blur 1.4 || echo "  skipped (PIL missing? pip install pillow)"
+    --corner "$CORNER" --scale "$SCALE" --dim "$DIM" --blur "$BLUR" \
+    || echo "  skipped (PIL missing? pip install pillow)"
 else
   echo "  skipped: bg-art or artwork missing"
 fi

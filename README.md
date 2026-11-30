@@ -76,7 +76,9 @@ Because files are symlinked there is nothing to re-copy. After `pi update`, the
   --corner bottom-right --scale 0.66 --dim 0.62 --blur 1.4
 ```
 
-That writes a dimmed canvas **matching the current tmux window aspect** and points
+Parameters live in `ghostty/background.conf` (currently `corner=bottom-right`,
+`scale=0.85`, `dim=0.34`, `blur=1.6`), so `./install.sh` reproduces the same look.
+It writes a dimmed canvas **matching the current tmux window aspect** and points
 `~/.config/ghostty/config` at it. Press `Cmd+Shift+,` in Ghostty to reload (a new
 filename is used each run so a stale texture is never served).
 
