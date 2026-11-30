@@ -6,6 +6,9 @@ theme for Pi, per-pane prompt tracking, a local Kokoro TTS, and a right-click
 Speak/Reply menu. Files live here and are **symlinked** into `$HOME`, so editing
 either side is the same edit.
 
+Agent/automation guidance lives in [`AGENTS.md`](AGENTS.md) — read it
+before changing the status bar, the theme or the Pi patch.
+
 ## Install
 
 ```bash
