@@ -4,7 +4,7 @@
 LOG=/tmp/pi-tts.log
 target="${1:-}"
 
-text="$(/Users/mj/.pi/tts/selection-text.sh 2>>"$LOG")"
+text="$("$HOME"/.pi/tts/selection-text.sh 2>>"$LOG")"
 if [ -z "$(printf '%s' "$text" | tr -d '[:space:]')" ]; then
   echo "[$(date '+%H:%M:%S')] reply: no selection" >> "$LOG"
   exit 0

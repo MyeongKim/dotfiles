@@ -76,14 +76,18 @@ chmod +x "$HOME"/.pi/bin/* 2>/dev/null || true
 chmod +x "$HOME"/.pi/tts/*.sh 2>/dev/null || true
 
 echo "== tts dependencies =="
+# Symlinked files resolve imports from the repo, so in link mode the deps must
+# live next to the repo copy of say.mjs; in copy mode they belong to ~/.pi/tts.
+if [ "$MODE" = "copy" ]; then TTS_DIR="$HOME/.pi/tts"; else TTS_DIR="$REPO/tts"; fi
 if command -v npm >/dev/null 2>&1; then
-  if [ -f "$REPO/tts/package-lock.json" ]; then
-    (cd "$HOME/.pi/tts" && npm ci --silent --no-audit --no-fund)
+  if [ -f "$TTS_DIR/package-lock.json" ]; then
+    (cd "$TTS_DIR" && npm ci --silent --no-audit --no-fund)
   else
-    (cd "$HOME/.pi/tts" && npm install --silent --no-audit --no-fund)
+    (cd "$TTS_DIR" && npm install --silent --no-audit --no-fund)
   fi
+  echo "  installed in ${TTS_DIR#$HOME/}"
 else
-  echo "  npm not found — run 'npm ci' in ~/.pi/tts later"
+  echo "  npm not found — run 'npm ci' in ${TTS_DIR#$HOME/} later"
 fi
 
 echo "== shell PATH (wrapper keeps the bold patch applied) =="
