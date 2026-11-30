@@ -1,17 +1,29 @@
 #!/bin/bash
-# `pi` wrapper: keeps the user-message bold patch applied across `pi update`.
+# `pi` wrapper.
 #
-# Put ~/.pi/bin before the managed launcher in PATH (see ~/.zshrc), then this
-# wrapper runs the patch check (≈30 ms) and execs the real launcher.
+# Two jobs:
+#   1. keep the "bold user prompt" bundle patch applied after `pi update`
+#      (updates replace the release directory, which drops the patch)
+#   2. record on stdout-log when the patch could not be applied, so a silent
+#      style regression is explainable instead of mysterious
 #
-# Opt out per run with PI_SKIP_BOLD_PATCH=1.
+# Put ~/.pi/bin before the managed launcher in PATH. Opt out with
+# PI_SKIP_BOLD_PATCH=1.
 set -uo pipefail
 
 REAL_LAUNCHER="${PI_REAL_LAUNCHER:-$HOME/.pi/agent/bin/pi}"
+PATCH="$HOME/.pi/bin/patch-user-message-bold.sh"
+LOG="$HOME/.pi/agent/bold-patch.log"
 
-if [ "${PI_SKIP_BOLD_PATCH:-0}" != "1" ] && [ "${PI_BOLD_PATCHED:-0}" != "1" ]; then
+if [ "${PI_SKIP_BOLD_PATCH:-0}" != "1" ] && [ "${PI_BOLD_PATCHED:-0}" != "1" ] && [ -x "$PATCH" ]; then
   export PI_BOLD_PATCHED=1
-  "$HOME/.pi/bin/patch-user-message-bold.sh" --quiet >/dev/null 2>&1 || true
+  version="$(cat "${PI_MANAGED_INSTALL_ROOT:-$HOME/.pi/agent/install}/current-version" 2>/dev/null || echo unknown)"
+  if output="$("$PATCH" 2>&1)"; then
+    [ -f "$LOG" ] && rm -f "$LOG"
+  else
+    printf '[%s] bold user-prompt patch NOT applied (pi %s)\n%s\n' \
+      "$(date '+%Y-%m-%d %H:%M:%S')" "$version" "$output" > "$LOG" 2>/dev/null || true
+  fi
 fi
 
 exec "$REAL_LAUNCHER" "$@"
