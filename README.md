@@ -82,6 +82,17 @@ It writes a dimmed canvas **matching the current tmux window aspect** and points
 `~/.config/ghostty/config` at it. Press `Cmd+Shift+,` in Ghostty to reload (a new
 filename is used each run so a stale texture is never served).
 
+Toggle it (workplace / screen sharing):
+
+```bash
+bg-art --off      # plain dark background, no art
+bg-art --on       # restore the art from ghostty/background.conf
+bg-art --toggle   # flip between the two
+bg-art --reset    # delete ~/.config/ghostty/config (Ghostty built-in defaults)
+```
+
+Each of these edits the Ghostty config, so press `Cmd+Shift+,` afterwards.
+
 Requirements: `Pillow` (`python3 -m pip install --user pillow`, or `brew install pillow`).
 The artwork is third-party fan art included for personal use — swap the file if you
 redistribute this repo.

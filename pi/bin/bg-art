@@ -20,6 +20,32 @@ CONFIG="$HOME/.config/ghostty/config"
 BG_DIR="$HOME/.config/ghostty/backgrounds"
 OUT="" # assigned below: fresh filename avoids Ghostty texture caching
 
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || echo "$HOME/.pi/bin")"
+CONF_FILE="$HOME/dotfiles/ghostty/background.conf"
+[ -f "$CONF_FILE" ] || CONF_FILE="$here/../../ghostty/background.conf"
+
+if [ "${1:-}" = "--toggle" ]; then
+  if grep -q "^background-image =" "$CONFIG" 2>/dev/null; then set -- --off; else set -- --on; fi
+fi
+
+if [ "${1:-}" = "--on" ]; then
+  if [ -f "$CONF_FILE" ]; then
+    # shellcheck disable=SC1090
+    . "$CONF_FILE"
+    ART="$HOME/.config/ghostty/backgrounds/$(basename "$IMAGE")"
+    exec "$0" "$ART" --corner "${CORNER:-bottom-right}" --scale "${SCALE:-0.85}" \
+      --dim "${DIM:-0.34}" --blur "${BLUR:-1.6}"
+  fi
+  ART="$HOME/.config/ghostty/backgrounds/kareen.png"
+  exec "$0" "$ART" --corner bottom-right --scale 0.85 --dim 0.34 --blur 1.6
+fi
+
+if [ "${1:-}" = "--reset" ]; then
+  rm -f "$CONFIG"
+  echo "removed $CONFIG — Ghostty falls back to its built-in defaults"
+  exit 0
+fi
+
 if [ "${1:-}" = "--off" ]; then
   python3 - "$CONFIG" <<'PY'
 import pathlib, sys
@@ -64,7 +90,7 @@ if ! python3 -c "import PIL" >/dev/null 2>&1; then
 fi
 
 mkdir -p "$BG_DIR"
-OUT="$BG_DIR/terminal-bg-$(date +%s).png"
+OUT="$BG_DIR/terminal-bg-$(date +%s)-$RANDOM.png"
 python3 - "$SRC" "$OUT" "$DIM" "$BLUR" "$FIT" "$CORNER" "$SCALE" "$ASPECT" <<'PY'
 import sys
 from PIL import Image, ImageEnhance, ImageFilter, ImageDraw

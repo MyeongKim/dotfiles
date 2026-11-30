@@ -122,6 +122,7 @@ inserts `"\x1b[1m"+` before `theme.fg("userMessageText", content)` in
 | art too faint to see | `--dim` too low on a bright source; the corner fade multiplies it down again | raise `--dim` (0.6–0.8 for bright art) |
 | nothing changes at all | existing surface did not re-read the config | `Cmd+Shift+,` (`reload_config`) or open a new window |
 | `bg-art` traceback | Pillow missing for the active interpreter | `python3 -m pip install --user pillow` or `brew install pillow` |
+| — | `--off` / `--on` / `--toggle` / `--reset` exist for turning the art off (workplace, screen sharing) | every one of them rewrites the Ghostty config, so a `Cmd+Shift+,` reload is needed |
 
 Ghostty's own constraint: the background image is per-terminal (fine for tmux, since
 one terminal hosts the whole session) and `background-image-fit = cover` requires a
