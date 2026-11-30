@@ -36,6 +36,9 @@ and reloads tmux. `--copy` copies instead of linking, `--uninstall` removes link
 | `pi/bin/patch-user-message-bold.sh` | `~/.pi/bin/` | bold user prompts in Pi's TUI bundle |
 | `pi/bin/last-prompt.sh` | `~/.pi/bin/` | plain last-prompt fallback |
 | `tts/*` | `~/.pi/tts/` | Kokoro CLI (`say.mjs`) + selection helpers |
+| `ghostty/config` | `~/.config/ghostty/config` | **copied, not linked** — `bg-art` rewrites it |
+| `ghostty/backgrounds/kareen.png` | `~/.config/ghostty/backgrounds/` | source art for the window background |
+| `pi/bin/bg-art` | `~/.pi/bin/` | builds the dimmed, aspect-matched background |
 | `zsh/pi-bin.zsh` | — | the one PATH line, for reference |
 
 ## Inherited from the previous version of this repo
@@ -63,6 +66,23 @@ cd ~/dotfiles && git pull        # then: tmux source-file ~/.tmux.conf
 Because files are symlinked there is nothing to re-copy. After `pi update`, the
 `pi` wrapper re-applies the bold patch on the next start; run
 `~/.pi/bin/patch-user-message-bold.sh --check` if you want to verify.
+
+## Window background art
+
+`install.sh` copies the artwork, then runs:
+
+```bash
+~/.pi/bin/bg-art ~/.config/ghostty/backgrounds/kareen.png \
+  --corner bottom-right --scale 0.66 --dim 0.62 --blur 1.4
+```
+
+That writes a dimmed canvas **matching the current tmux window aspect** and points
+`~/.config/ghostty/config` at it. Press `Cmd+Shift+,` in Ghostty to reload (a new
+filename is used each run so a stale texture is never served).
+
+Requirements: `Pillow` (`python3 -m pip install --user pillow`, or `brew install pillow`).
+The artwork is third-party fan art included for personal use — swap the file if you
+redistribute this repo.
 
 ## Machine-specific notes
 

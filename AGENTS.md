@@ -30,7 +30,10 @@ Symlink-managed dotfiles that reproduce one specific terminal experience:
 | `pi/bin/patch-user-message-bold.sh` | `~/.pi/bin/` | patches Pi's bundle so user prompts render bold |
 | `pi/bin/last-prompt.sh` | `~/.pi/bin/` | plain fallback renderer (unused by the current status bar) |
 | `tts/*` | `~/.pi/tts/` | Kokoro CLI (`say.mjs`) + selection helpers |
-| `fish/`, `ghostty/config`, `layout*.txt`, `led1.txt` | — | inherited from an older machine; **not deployed** by `install.sh` |
+| `ghostty/config` | `~/.config/ghostty/config` | **copied**, because `bg-art` rewrites it with an absolute image path |
+| `ghostty/backgrounds/kareen.png` | `~/.config/ghostty/backgrounds/` | window background source art (third-party, personal use) |
+| `pi/bin/bg-art` | `~/.pi/bin/` | builds the dimmed, aspect-matched canvas + updates the Ghostty config |
+| `fish/`, `layout*.txt`, `led1.txt` | — | inherited; **not deployed** by `install.sh` |
 
 `install.sh` symlinks (or `--copy`), backs up replaced files to
 `~/dotfiles-backup-<ts>/`, runs `npm ci` in `~/.pi/tts`, ensures
@@ -109,6 +112,20 @@ inserts `"\x1b[1m"+` before `theme.fg("userMessageText", content)` in
 - `speak-selection.sh` / `reply-selection.sh`: log to `/tmp/pi-tts.log`; Reply
   loads the text into buffer `pi-reply` and pastes it with `-p` into the clicked pane
 - Linux port: `pbpaste` → `xclip -o`, `afplay` → `paplay`
+
+## Ghostty background gotchas
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| art invisible, only dark field | canvas aspect ≠ window aspect with `fit = cover` → the middle band is kept and the corners (where the art was placed) are cropped away | build the canvas at the window aspect; `bg-art` reads it from `tmux display -p '#{client_width} …'` |
+| art invisible after regenerating | Ghostty caches the background texture **per path** | `bg-art` writes `terminal-bg-<epoch>.png` each run and prunes old files |
+| art too faint to see | `--dim` too low on a bright source; the corner fade multiplies it down again | raise `--dim` (0.6–0.8 for bright art) |
+| nothing changes at all | existing surface did not re-read the config | `Cmd+Shift+,` (`reload_config`) or open a new window |
+| `bg-art` traceback | Pillow missing for the active interpreter | `python3 -m pip install --user pillow` or `brew install pillow` |
+
+Ghostty's own constraint: the background image is per-terminal (fine for tmux, since
+one terminal hosts the whole session) and `background-image-fit = cover` requires a
+matching aspect. Reloading is always a manual keypress — there is no CLI action runner.
 
 ## How to verify a change (do this, don't guess)
 

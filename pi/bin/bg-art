@@ -1,0 +1,167 @@
+#!/bin/bash
+# bg-art — build a Ghostty background image for the whole window.
+#
+#   bg-art --off
+#   bg-art <image>                                  # fill the window (cover)
+#   bg-art <image> --corner bottom-right --scale 0.62   # art pinned in a corner on a dark canvas
+#
+# Options:
+#   --dim <0..1>     brightness multiplier (default 0.30)
+#   --blur <px>      gaussian blur (default 2.0)
+#   --fit <mode>     cover | contain (default cover)
+#   --corner <pos>   bottom-right | bottom-left | top-right | top-left
+#   --scale <0..1>   corner mode: art width as a fraction of canvas width (default 0.62)
+#   --aspect <r>     canvas width/height (default 0.60 — matches a tall tmux window)
+#
+# Ghostty reloads on config change; otherwise press Cmd+Shift+, in the terminal.
+set -euo pipefail
+
+CONFIG="$HOME/.config/ghostty/config"
+BG_DIR="$HOME/.config/ghostty/backgrounds"
+OUT="" # assigned below: fresh filename avoids Ghostty texture caching
+
+if [ "${1:-}" = "--off" ]; then
+  python3 - "$CONFIG" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+lines = [l for l in p.read_text().splitlines() if not l.startswith("background-image")]
+p.write_text("\n".join(lines) + "\n")
+print("background image removed")
+PY
+  exit 0
+fi
+
+SRC="${1:-}"
+[ -f "$SRC" ] || { echo "usage: bg-art <image> [--corner bottom-right --scale 0.62] [--dim 0.3] [--blur 2]" >&2; exit 2; }
+shift
+
+DIM=0.30; BLUR=2.0; FIT=cover; CORNER=""; SCALE=0.62; ASPECT=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dim) DIM="$2"; shift 2 ;;
+    --blur) BLUR="$2"; shift 2 ;;
+    --fit) FIT="$2"; shift 2 ;;
+    --corner) CORNER="$2"; shift 2 ;;
+    --scale) SCALE="$2"; shift 2 ;;
+    --aspect) ASPECT="$2"; shift 2 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+
+if [ -z "$ASPECT" ]; then
+  # aspect of the live tmux client (px), so `cover` never crops the art away
+  read -r _c _r _cw _ch <<<"$(tmux display-message -p '#{client_width} #{client_height} #{client_cell_width} #{client_cell_height}' 2>/dev/null || true)"
+  if [ -n "${_c:-}" ] && [ -n "${_cw:-}" ]; then
+    ASPECT=$(python3 -c "print(round((${_c}*${_cw})/(${_r}*${_ch}), 3))")
+  fi
+  [ -n "$ASPECT" ] || ASPECT=1.77
+  echo "canvas aspect: $ASPECT (auto-detected)"
+fi
+
+if ! python3 -c "import PIL" >/dev/null 2>&1; then
+  echo "bg-art needs Pillow: python3 -m pip install --user pillow   (or: brew install pillow)" >&2
+  exit 1
+fi
+
+mkdir -p "$BG_DIR"
+OUT="$BG_DIR/terminal-bg-$(date +%s).png"
+python3 - "$SRC" "$OUT" "$DIM" "$BLUR" "$FIT" "$CORNER" "$SCALE" "$ASPECT" <<'PY'
+import sys
+from PIL import Image, ImageEnhance, ImageFilter, ImageDraw
+
+src, out = sys.argv[1], sys.argv[2]
+dim, blur = float(sys.argv[3]), float(sys.argv[4])
+fit, corner = sys.argv[5], sys.argv[6]
+scale, aspect = float(sys.argv[7]), float(sys.argv[8])
+BASE = (14, 16, 19)
+
+img = Image.open(src).convert("RGB")
+w, h = img.size
+
+if corner:
+    # dark canvas matching the tall tmux window, art placed in a corner with
+    # feathered edges so its own bright background melts into the dark
+    W = 3200
+    H = int(W / aspect)
+    canvas = Image.new("RGB", (W, H), BASE)
+
+    art_w = int(W * scale)
+    art_h = int(art_w * h / w)
+    art = img.resize((art_w, art_h), Image.LANCZOS)
+
+    # feather the art into the canvas: rounded rect + left/top gradients so the
+    # bright artwork has no visible rectangle edge
+    from PIL import ImageChops
+    mask = Image.new("L", (art_w, art_h), 0)
+    d = ImageDraw.Draw(mask)
+    pad = int(min(art_w, art_h) * 0.10)
+    d.rounded_rectangle([pad, pad, art_w - pad, art_h - pad],
+                        radius=int(min(art_w, art_h) * 0.10), fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(pad * 1.6))
+
+    # horizontal fade: transparent at the left edge, solid from 45% rightwards
+    grad_h = Image.new("L", (art_w, 1))
+    fade_h = int(art_w * 0.45)
+    grad_h.putdata([min(255, int(255 * min(1.0, x / max(fade_h, 1)))) for x in range(art_w)])
+    grad_h = grad_h.resize((art_w, art_h))
+
+    # vertical fade: slightly transparent at the top, solid at the bottom
+    grad_v = Image.new("L", (1, art_h))
+    fade_v = int(art_h * 0.30)
+    grad_v.putdata([min(255, int(255 * (0.35 + 0.65 * min(1.0, y / max(fade_v, 1))))) for y in range(art_h)])
+    grad_v = grad_v.resize((art_w, art_h))
+
+    mask = ImageChops.multiply(ImageChops.multiply(mask, grad_h), grad_v)
+
+    x = W - art_w if "right" in corner else 0
+    y = H - art_h if "bottom" in corner else 0
+    canvas.paste(art, (x, y), mask)
+else:
+    ratio = 16 / 10
+    if w / h > ratio:
+        nw = int(h * ratio); box = ((w - nw) // 2, 0, (w + nw) // 2, h)
+    else:
+        nh = int(w / ratio); box = (0, (h - nh) // 2, w, (h + nh) // 2)
+    canvas = img.crop(box).resize((2560, 1600), Image.LANCZOS)
+
+canvas = ImageEnhance.Brightness(canvas).enhance(dim)
+canvas = ImageEnhance.Color(canvas).enhance(0.78)
+canvas = canvas.filter(ImageFilter.GaussianBlur(blur))
+canvas.save(out, optimize=True)
+print(f"wrote {out} ({canvas.size[0]}x{canvas.size[1]}, corner={corner or 'none'})")
+PY
+
+python3 - "$CONFIG" "$OUT" "$FIT" <<'PY'
+import pathlib, sys
+config, bg, fit = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+wanted = {
+    "background": "#0e1013",
+    "background-image": bg,
+    "background-image-fit": fit,
+    "background-image-position": "center",
+    "background-image-opacity": "1",
+    "background-opacity": "1",
+}
+text = config.read_text() if config.exists() else ""
+lines, seen = [], set()
+for line in text.splitlines():
+    key = line.split("=", 1)[0].strip()
+    if key in wanted:
+        lines.append(f"{key} = {wanted[key]}")
+        seen.add(key)
+    else:
+        lines.append(line)
+for key, value in wanted.items():
+    if key not in seen:
+        lines.append(f"{key} = {value}")
+config.write_text("\n".join(lines).rstrip("\n") + "\n")
+print(f"config -> {config}")
+
+# keep only the newest background file
+import glob, os
+kept = os.path.abspath(bg)
+for old in glob.glob(os.path.join(os.path.dirname(kept), "terminal-bg*.png")):
+    if os.path.abspath(old) != kept:
+        try: os.remove(old)
+        except OSError: pass
+PY

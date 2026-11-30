@@ -62,6 +62,20 @@ for f in "$REPO"/pi/bin/*; do
   [ -e "$f" ] && link_one "pi/bin/$(basename "$f")" ".pi/bin/$(basename "$f")"
 done
 
+echo "== ghostty (copied, not linked: bg-art rewrites it) =="
+if [ -f "$REPO/ghostty/config" ]; then
+  mkdir -p "$HOME/.config/ghostty/backgrounds"
+  if [ -f "$HOME/.config/ghostty/config" ] && [ ! -L "$HOME/.config/ghostty/config" ]; then
+    mkdir -p "$BACKUP/.config/ghostty"; cp "$HOME/.config/ghostty/config" "$BACKUP/.config/ghostty/config"
+  fi
+  cp "$REPO/ghostty/config" "$HOME/.config/ghostty/config"
+  echo "  copy .config/ghostty/config"
+fi
+if [ -f "$REPO/ghostty/backgrounds/kareen.png" ]; then
+  cp "$REPO/ghostty/backgrounds/kareen.png" "$HOME/.config/ghostty/backgrounds/kareen.png"
+  echo "  copy .config/ghostty/backgrounds/kareen.png"
+fi
+
 echo "== tts =="
 for f in "$REPO"/tts/*; do
   [ -f "$f" ] && link_one "tts/$(basename "$f")" ".pi/tts/$(basename "$f")"
@@ -101,6 +115,18 @@ fi
 
 echo "== pi bundle patch (bold user prompts) =="
 "$HOME/.pi/bin/patch-user-message-bold.sh" || echo "  skipped: install pi first, then re-run this script"
+
+echo "== terminal background art =="
+if ! python3 -c "import PIL" >/dev/null 2>&1; then
+  echo "  Pillow missing — installing for the current user"
+  python3 -m pip install --user --quiet pillow 2>/dev/null || echo "  failed: run 'python3 -m pip install --user pillow' or 'brew install pillow'"
+fi
+if [ -x "$HOME/.pi/bin/bg-art" ] && [ -f "$HOME/.config/ghostty/backgrounds/kareen.png" ]; then
+  "$HOME/.pi/bin/bg-art" "$HOME/.config/ghostty/backgrounds/kareen.png" \
+    --corner bottom-right --scale 0.66 --dim 0.62 --blur 1.4 || echo "  skipped (PIL missing? pip install pillow)"
+else
+  echo "  skipped: bg-art or artwork missing"
+fi
 
 echo "== tmux reload =="
 command -v tmux >/dev/null 2>&1 && { tmux source-file "$HOME/.tmux.conf" 2>/dev/null && echo "  reloaded" || echo "  no tmux server running"; }

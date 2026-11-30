@@ -1,5 +1,28 @@
-# Theme
-theme = Dark Pastel
+# Ghostty — terminal that hosts tmux + pi.
+# install.sh COPIES this file (not symlink): `bg-art` rewrites it with an
+# absolute background-image path, which is machine-specific.
+# Reload with Cmd+Shift+,  (or Cmd+,  to open this file)
 
-# Default Shell to Fish
-command = /usr/local/bin/fish --login --interactive
+background = #0e1013
+foreground = #d7dbe2
+
+# ── background art ───────────────────────────────────────────
+# The image lines are managed by `bg-art`; run install.sh (or bg-art manually)
+# to generate a dimmed background sized to the current window aspect:
+#   bg-art ~/.config/ghostty/backgrounds/kareen.png --corner bottom-right \
+#          --scale 0.66 --dim 0.62 --blur 1.4
+# `background-image-fit = cover` only works when the canvas aspect matches the
+# window, otherwise the art gets cropped away.
+background-image-position = center
+background-image-repeat = false
+background-image-opacity = 1
+
+# Opaque window: the artwork is pre-dimmed, so text stays readable and the
+# desktop never bleeds through.
+background-opacity = 1
+background-opacity-cells = false
+minimum-contrast = 1
+
+# ── optional, machine specific ──────────────────────────────
+# theme = Dark Pastel
+# command = /usr/local/bin/fish --login --interactive
