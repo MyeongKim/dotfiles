@@ -35,6 +35,17 @@ and reloads tmux. `--copy` copies instead of linking, `--uninstall` removes link
 | `tts/*` | `~/.pi/tts/` | Kokoro CLI (`say.mjs`) + selection helpers |
 | `zsh/pi-bin.zsh` | — | the one PATH line, for reference |
 
+## Inherited from the previous version of this repo
+
+| Path | What it is | Deployed by `install.sh`? |
+|---|---|---|
+| `ghostty/config` | theme `Dark Pastel`, launches fish as the shell | no — that machine-specific shell path (`/usr/local/bin/fish`) is not valid everywhere |
+| `fish/config.fish` | fish prompt/theme choices | no |
+| `fish/fish_variables` | fish's own state file | no |
+| `layout1.txt`, `led1.txt` | Kinesis keyboard layout / LED notes | no |
+
+They are kept under version control as reference; `install.sh` only manages tmux, pi and tts.
+
 ## Never committed
 
 `~/.pi/agent/auth.json` (API keys), `~/.pi/agent/sessions/`, `~/.pi/agent/last-prompts/`,
