@@ -1,0 +1,14 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "web-search": {
+      "command": "npx",
+      "args": ["-y", "@zhafron/mcp-web-search"],
+      "description": "Web search and URL content extraction using DuckDuckGo/Bing/SearXNG fallback",
+      "exposure": "direct",
+      "env": {
+        "DEFAULT_SEARCH_PROVIDER": "duckduckgo"
+      }
+    }
+  }
+}

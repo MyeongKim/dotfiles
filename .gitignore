@@ -1,0 +1,9 @@
+*.bak
+*.tar.gz
+node_modules/
+__pycache__/
+sessions/
+last-prompts/
+auth.json
+.DS_Store
+dotfiles-backup-*

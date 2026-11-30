@@ -1,0 +1,17 @@
+#!/bin/bash
+# `pi` wrapper: keeps the user-message bold patch applied across `pi update`.
+#
+# Put ~/.pi/bin before the managed launcher in PATH (see ~/.zshrc), then this
+# wrapper runs the patch check (≈30 ms) and execs the real launcher.
+#
+# Opt out per run with PI_SKIP_BOLD_PATCH=1.
+set -uo pipefail
+
+REAL_LAUNCHER="${PI_REAL_LAUNCHER:-$HOME/.pi/agent/bin/pi}"
+
+if [ "${PI_SKIP_BOLD_PATCH:-0}" != "1" ] && [ "${PI_BOLD_PATCHED:-0}" != "1" ]; then
+  export PI_BOLD_PATCHED=1
+  "$HOME/.pi/bin/patch-user-message-bold.sh" --quiet >/dev/null 2>&1 || true
+fi
+
+exec "$REAL_LAUNCHER" "$@"

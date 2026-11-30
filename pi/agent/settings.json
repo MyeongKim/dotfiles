@@ -1,0 +1,14 @@
+{
+  "lastChangelogVersion": "1.7.0",
+  "defaultProvider": "openrouter",
+  "defaultModel": "deepseek/deepseek-v4.1-flash-1017",
+  "theme": "intellij-cool/intellij-cool",
+  "defaultTools": [
+    "+codemode"
+  ],
+  "defaultThinkingLevel": "high",
+  "packages": [
+    "git:github.com/S1M0N38/pi-speak"
+  ],
+  "hideThinkingBlock": true
+}
